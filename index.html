@@ -108,7 +108,11 @@ document.getElementById('file').addEventListener('change',async e=>{
   bars=[];
   for(let i=1;i<lines.length;i++){
    const a=lines[i].split(',');
-   const t=Date.parse(a[ix.t]);
+   const raw = a[ix.t].trim();
+const num = Number(raw);
+const t = Number.isFinite(num)
+  ? (num < 1e12 ? num * 1000 : num)
+  : Date.parse(raw);
    const o=+a[ix.o],h=+a[ix.h],l=+a[ix.l],c=+a[ix.c];
    if(Number.isFinite(t)&&[o,h,l,c].every(Number.isFinite))
     bars.push({t,o,h,l,c});
