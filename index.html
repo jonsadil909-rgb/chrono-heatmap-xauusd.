@@ -1,0 +1,193 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chrono Heatmap XAUUSD</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1220;color:#e8edf5;font-family:Arial,sans-serif;padding:16px}
+h2{margin:5px 0;color:#54d6a0}
+p{color:#9eacc0;font-size:13px;line-height:1.6}
+.panel{background:#151f30;border:1px solid #29374d;border-radius:12px;padding:14px;margin:13px 0}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:3px}
+.cell{height:27px;border-radius:4px;background:#29374d;cursor:pointer}
+.cell.up{background:#087c58}
+.cell.down{background:#a83243}
+.cell.neutral{background:#596579}
+label{font-size:12px;color:#aebbd0;display:block;margin:10px 0 5px}
+input,select,button{width:100%;padding:11px;border-radius:8px;border:1px solid #34445b;background:#0d1727;color:white}
+button{background:#087c58;border:0;font-weight:bold;margin-top:10px}
+.stat{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.stat div{background:#0d1727;padding:12px;border-radius:8px}
+.big{font-size:23px;font-weight:bold;margin-top:5px}
+small{color:#9eacc0}
+table{width:100%;font-size:12px;border-collapse:collapse}
+td,th{padding:8px;border-bottom:1px solid #34445b;text-align:left}
+</style>
+</head>
+<body>
+<h2>CHRONO HEATMAP</h2>
+<b>XAUUSD · Historical Time Analysis</b>
+<p>Analisis kecenderungan harga berdasarkan waktu WIB.</p>
+
+<div class="panel">
+ <label>Upload data XAUUSD M1 (CSV)</label>
+ <input type="file" id="file" accept=".csv">
+ <p>Kolom wajib: timestamp, open, high, low, close.</p>
+ <label>Periode analisis</label>
+ <select id="period">
+  <option value="1">1 Tahun</option>
+  <option value="2">2 Tahun</option>
+  <option value="5" selected>5 Tahun</option>
+ </select>
+ <label>Target (pip)</label>
+ <input id="target" type="number" value="50" min="1">
+ <label>Nilai 1 pip dalam USD</label>
+ <input id="pip" type="number" value="0.01" step="0.01">
+ <label>Batas waktu target (menit)</label>
+ <input id="horizon" type="number" value="15" min="1">
+ <button onclick="analyze()">ANALISIS DATA</button>
+ <p id="status">Belum ada data yang dimuat.</p>
+</div>
+
+<div class="panel">
+ <h3>HASIL ANALISIS</h3>
+ <div class="stat">
+  <div><small>UP</small><div class="big" id="up">—</div></div>
+  <div><small>DOWN</small><div class="big" id="down">—</div></div>
+  <div><small>Jumlah sampel</small><div class="big" id="samples">0</div></div>
+  <div><small>Ambigu / No hit</small><div class="big" id="other">0 / 0</div></div>
+ </div>
+</div>
+
+<div class="panel">
+ <h3>HEATMAP 24 JAM WIB</h3>
+ <p>Setiap kotak mewakili satu menit. Warna hijau = UP lebih dominan, merah = DOWN lebih dominan, abu-abu = belum cukup data atau seimbang.</p>
+ <div id="heat" class="grid"></div>
+ <div id="detail"><p>Pilih kotak untuk melihat statistik menit tersebut.</p></div>
+</div>
+
+<div class="panel">
+ <h3>METODOLOGI</h3>
+ <p>Harga masuk menggunakan close candle M1. Mesin memeriksa candle berikutnya sampai batas waktu yang dipilih. Target yang tersentuh lebih dahulu menentukan UP atau DOWN.</p>
+ <p>Jika kedua target tersentuh dalam candle yang sama, hasil dianggap ambigu. Jika tidak ada target tersentuh sampai batas waktu, hasil dianggap no-hit. Keduanya tidak masuk perhitungan persentase UP/DOWN.</p>
+ <p>Zona waktu analisis: WIB (Asia/Jakarta). Nilai pip dapat disesuaikan dengan spesifikasi broker.</p>
+ <p><b>Catatan:</b> Statistik historis bukan jaminan arah harga berikutnya.</p>
+</div>
+
+<script>
+let bars=[],stats={},selected=null;
+const heat=document.getElementById('heat');
+
+function minuteKey(t){
+ return new Date(t).toLocaleString('en-GB',{
+  timeZone:'Asia/Jakarta',hour:'2-digit',minute:'2-digit',
+  hourCycle:'h23'
+ }).replace(':','');
+}
+
+document.getElementById('file').addEventListener('change',async e=>{
+ const f=e.target.files[0];
+ if(!f)return;
+ document.getElementById('status').textContent='Membaca file...';
+ try{
+  const txt=await f.text();
+  const lines=txt.trim().split(/\r?\n/);
+  const head=lines[0].toLowerCase().split(',').map(x=>x.trim());
+  const ix={
+   t:head.indexOf('timestamp'),
+   o:head.indexOf('open'),
+   h:head.indexOf('high'),
+   l:head.indexOf('low'),
+   c:head.indexOf('close')
+  };
+  if(Object.values(ix).some(x=>x<0))
+   throw Error('Kolom harus timestamp, open, high, low, close.');
+  bars=[];
+  for(let i=1;i<lines.length;i++){
+   const a=lines[i].split(',');
+   const t=Date.parse(a[ix.t]);
+   const o=+a[ix.o],h=+a[ix.h],l=+a[ix.l],c=+a[ix.c];
+   if(Number.isFinite(t)&&[o,h,l,c].every(Number.isFinite))
+    bars.push({t,o,h,l,c});
+  }
+  bars.sort((a,b)=>a.t-b.t);
+  document.getElementById('status').textContent=
+   bars.length.toLocaleString()+' candle berhasil dibaca. Periksa zona waktu timestamp CSV sebelum analisis.';
+ }catch(err){
+  document.getElementById('status').textContent='Gagal membaca: '+err.message;
+ }
+});
+
+function analyze(){
+ if(!bars.length){alert('Upload data CSV terlebih dahulu.');return}
+ const target=+document.getElementById('target').value*
+              +document.getElementById('pip').value;
+ const horizon=+document.getElementById('horizon').value;
+ const years=+document.getElementById('period').value;
+ const cutoff=Date.now()-years*365.25*86400000;
+ stats={};
+ let totalUp=0,totalDown=0,amb=0,nohit=0;
+ for(let i=0;i<bars.length;i++){
+  const b=bars[i];
+  if(b.t<cutoff||i+horizon>=bars.length)continue;
+  const key=minuteKey(b.t);
+  if(!stats[key])stats[key]={up:0,down:0,amb:0,nohit:0};
+  let result='nohit';
+  for(let j=1;j<=horizon;j++){
+   const f=bars[i+j];
+   const u=f.h>=b.c+target;
+   const d=f.l<=b.c-target;
+   if(u&&d){result='amb';break}
+   if(u){result='up';break}
+   if(d){result='down';break}
+  }
+  stats[key][result]++;
+  if(result==='up')totalUp++;
+  else if(result==='down')totalDown++;
+  else if(result==='amb')amb++;
+  else nohit++;
+ }
+ const valid=totalUp+totalDown;
+ document.getElementById('up').textContent=
+  valid?(100*totalUp/valid).toFixed(1)+'%':'—';
+ document.getElementById('down').textContent=
+  valid?(100*totalDown/valid).toFixed(1)+'%':'—';
+ document.getElementById('samples').textContent=valid.toLocaleString();
+ document.getElementById('other').textContent=
+  amb.toLocaleString()+' / '+nohit.toLocaleString();
+ document.getElementById('status').textContent=
+  'Analisis selesai. '+bars.length.toLocaleString()+' candle dibaca.';
+ draw();
+}
+
+function draw(){
+ heat.innerHTML='';
+ for(let h=0;h<24;h++){
+  for(let m=0;m<60;m++){
+   const k=String(h).padStart(2,'0')+String(m).padStart(2,'0');
+   const s=stats[k]||{up:0,down:0,amb:0,nohit:0};
+   const n=s.up+s.down;
+   const el=document.createElement('div');
+   el.className='cell '+(!n?'neutral':s.up>s.down?'up':s.down>s.up?'down':'neutral');
+   el.title=k.slice(0,2)+':'+k.slice(2);
+   el.onclick=()=>showDetail(k,s);
+   heat.appendChild(el);
+  }
+ }
+}
+function showDetail(k,s){
+ const n=s.up+s.down;
+ document.getElementById('detail').innerHTML=
+ '<h3>'+k.slice(0,2)+':'+k.slice(2)+' WIB</h3>'+
+ '<p>UP: '+s.up+' · DOWN: '+s.down+
+ '<br>UP: '+(n?(100*s.up/n).toFixed(1):'—')+
+ '% · DOWN: '+(n?(100*s.down/n).toFixed(1):'—')+
+ '%<br>Ambigu: '+s.amb+' · No hit: '+s.nohit+'</p>';
+}
+draw();
+</script>
+</body>
+</html>
