@@ -82,10 +82,9 @@ let bars=[],stats={},selected=null;
 const heat=document.getElementById('heat');
 
 function minuteKey(t){
- return new Date(t).toLocaleString('en-GB',{
-  timeZone:'Asia/Jakarta',hour:'2-digit',minute:'2-digit',
-  hourCycle:'h23'
- }).replace(':','');
+ const d = new Date(t + 7 * 60 * 60 * 1000);
+ return String(d.getUTCHours()).padStart(2,'0') +
+        String(d.getUTCMinutes()).padStart(2,'0');
 }
 
 document.getElementById('file').addEventListener('change',async e=>{
@@ -125,47 +124,116 @@ const t = Number.isFinite(num)
  }
 });
 
+
 function analyze(){
- if(!bars.length){alert('Upload data CSV terlebih dahulu.');return}
- const target=+document.getElementById('target').value*
+ if(!bars.length){
+  alert('Upload data CSV terlebih dahulu.');
+  return;
+ }
+
+ const target=+document.getElementById('target').value *
               +document.getElementById('pip').value;
  const horizon=+document.getElementById('horizon').value;
  const years=+document.getElementById('period').value;
- const cutoff=Date.now()-years*365.25*86400000;
+
+ if(!(target>0) || !(horizon>=1) || !(years>0)){
+  alert('Periksa kembali pengaturan analisis.');
+  return;
+ }
+
+ const cutoff=bars[bars.length-1].t-
+              years*365.25*86400000;
+
  stats={};
  let totalUp=0,totalDown=0,amb=0,nohit=0;
- for(let i=0;i<bars.length;i++){
-  const b=bars[i];
-  if(b.t<cutoff||i+horizon>=bars.length)continue;
-  const key=minuteKey(b.t);
-  if(!stats[key])stats[key]={up:0,down:0,amb:0,nohit:0};
-  let result='nohit';
-  for(let j=1;j<=horizon;j++){
-   const f=bars[i+j];
-   const u=f.h>=b.c+target;
-   const d=f.l<=b.c-target;
-   if(u&&d){result='amb';break}
-   if(u){result='up';break}
-   if(d){result='down';break}
+ let i=0;
+
+ const chunkSize=2000;
+ const status=document.getElementById('status');
+
+ status.textContent='Analisis dimulai...';
+
+ function processChunk(){
+  const end=Math.min(i+chunkSize,bars.length);
+
+  for(;i<end;i++){
+   const b=bars[i];
+
+   if(b.t<cutoff || i+horizon>=bars.length)
+    continue;
+
+   const key=minuteKey(b.t);
+
+   if(!stats[key]){
+    stats[key]={up:0,down:0,amb:0,nohit:0};
+   }
+
+   let result='nohit';
+
+   for(let j=1;j<=horizon;j++){
+    const f=bars[i+j];
+    const u=f.h>=b.c+target;
+    const d=f.l<=b.c-target;
+
+    if(u&&d){
+     result='amb';
+     break;
+    }
+    if(u){
+     result='up';
+     break;
+    }
+    if(d){
+     result='down';
+     break;
+    }
+   }
+
+   stats[key][result]++;
+
+   if(result==='up') totalUp++;
+   else if(result==='down') totalDown++;
+   else if(result==='amb') amb++;
+   else nohit++;
   }
-  stats[key][result]++;
-  if(result==='up')totalUp++;
-  else if(result==='down')totalDown++;
-  else if(result==='amb')amb++;
-  else nohit++;
+
+  const progress=Math.min(
+   100,Math.round(i/bars.length*100)
+  );
+
+  status.textContent=
+   'Sedang menganalisis: '+progress+'% ('+
+   i.toLocaleString()+' / '+
+   bars.length.toLocaleString()+' candle)';
+
+  if(i<bars.length){
+   setTimeout(processChunk,10);
+  }else{
+   const valid=totalUp+totalDown;
+
+   document.getElementById('up').textContent=
+    valid?(100*totalUp/valid).toFixed(1)+'%':'—';
+
+   document.getElementById('down').textContent=
+    valid?(100*totalDown/valid).toFixed(1)+'%':'—';
+
+   document.getElementById('samples').textContent=
+    valid.toLocaleString();
+
+   document.getElementById('other').textContent=
+    amb.toLocaleString()+' / '+nohit.toLocaleString();
+
+   status.textContent=
+    'Analisis selesai. '+bars.length.toLocaleString()+
+    ' candle dibaca.';
+
+   draw();
+  }
  }
- const valid=totalUp+totalDown;
- document.getElementById('up').textContent=
-  valid?(100*totalUp/valid).toFixed(1)+'%':'—';
- document.getElementById('down').textContent=
-  valid?(100*totalDown/valid).toFixed(1)+'%':'—';
- document.getElementById('samples').textContent=valid.toLocaleString();
- document.getElementById('other').textContent=
-  amb.toLocaleString()+' / '+nohit.toLocaleString();
- document.getElementById('status').textContent=
-  'Analisis selesai. '+bars.length.toLocaleString()+' candle dibaca.';
- draw();
+
+ processChunk();
 }
+
 
 function draw(){
  heat.innerHTML='';
