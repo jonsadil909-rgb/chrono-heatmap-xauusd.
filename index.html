@@ -5,96 +5,438 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Chrono Heatmap XAUUSD</title>
+
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#0b1220;color:#e8edf5;font-family:Arial,sans-serif;padding:16px}
-h2{margin:5px 0;color:#54d6a0}
-p{color:#9eacc0;font-size:13px;line-height:1.6}
-.panel{background:#151f30;border:1px solid #29374d;border-radius:12px;padding:14px;margin:13px 0}
-.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:3px}
-.cell{height:27px;border-radius:4px;background:#29374d;cursor:pointer}
-.cell.up{background:#087c58}
-.cell.down{background:#a83243}
-.cell.neutral{background:#596579}
-label{font-size:12px;color:#aebbd0;display:block;margin:10px 0 5px}
-input,select,button{width:100%;padding:11px;border-radius:8px;border:1px solid #34445b;background:#0d1727;color:white}
-button{background:#087c58;border:0;font-weight:bold;margin-top:10px}
-.stat{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
-.stat div{background:#0d1727;padding:12px;border-radius:8px}
-.big{font-size:23px;font-weight:bold;margin-top:5px}
-small{color:#9eacc0}
-table{width:100%;font-size:12px;border-collapse:collapse}
-td,th{padding:8px;border-bottom:1px solid #34445b;text-align:left}
+
+body{
+ margin:0;
+ background:#080d15;
+ color:#edf3fb;
+ font-family:Arial,sans-serif;
+ padding:14px;
+}
+
+h2{margin:5px 0;color:#fff}
+h3{font-size:16px;margin:5px 0 13px}
+p{color:#9eacc0;font-size:12px;line-height:1.6}
+
+.panel{
+ background:linear-gradient(145deg,#111c2a,#090f18);
+ border:1px solid #34445b;
+ border-radius:14px;
+ padding:13px;
+ margin:13px 0;
+}
+
+label{
+ font-size:12px;
+ color:#aebbd0;
+ display:block;
+ margin:10px 0 5px;
+}
+
+input,select,button{
+ width:100%;
+ padding:11px;
+ border-radius:8px;
+ border:1px solid #34445b;
+ background:#0d1727;
+ color:white;
+}
+
+button{
+ background:#087c58;
+ border:0;
+ font-weight:bold;
+ margin-top:10px;
+}
+
+button:disabled{
+ opacity:.55;
+}
+
+.rings{
+ display:grid;
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:12px;
+}
+
+.ring-card{
+ background:#0b1420;
+ border:1px solid #26364b;
+ border-radius:12px;
+ padding:12px;
+ text-align:center;
+}
+
+.ring{
+ width:105px;
+ height:105px;
+ border-radius:50%;
+ margin:5px auto 8px;
+ display:grid;
+ place-items:center;
+ background:conic-gradient(#00ce85 0%,#263448 0%);
+}
+
+.ring-inner{
+ width:79px;
+ height:79px;
+ border-radius:50%;
+ background:#0b1420;
+ display:flex;
+ flex-direction:column;
+ align-items:center;
+ justify-content:center;
+}
+
+.ring-value{
+ font-size:20px;
+ font-weight:bold;
+ color:white;
+}
+
+.ring-label{
+ font-size:11px;
+ color:#aebbd0;
+ margin-top:3px;
+}
+
+.ring-count{
+ font-size:11px;
+ color:#9eacc0;
+}
+
+.summary-footer{
+ display:grid;
+ grid-template-columns:repeat(2,1fr);
+ gap:8px;
+ margin-top:12px;
+}
+
+.summary-item{
+ background:#0d1727;
+ padding:10px;
+ border-radius:8px;
+ font-size:12px;
+ color:#aebbd0;
+}
+
+.summary-item b{
+ display:block;
+ color:white;
+ font-size:16px;
+ margin-top:4px;
+}
+
+.progress-bg{
+ width:100%;
+ height:9px;
+ background:#263448;
+ border-radius:20px;
+ overflow:hidden;
+ margin-top:10px;
+}
+
+#progressBar{
+ width:0%;
+ height:100%;
+ background:#00ce85;
+ transition:width .15s;
+}
+
+.heat-scroll{
+ overflow-x:auto;
+ padding-bottom:8px;
+}
+
+.heat-grid{
+ display:grid;
+ grid-template-columns:45px repeat(60,58px);
+ gap:3px;
+ width:max-content;
+}
+
+.heat-head,.hour-label{
+ background:#172438;
+ color:#aebbd0;
+ display:grid;
+ place-items:center;
+ border-radius:4px;
+ font-size:11px;
+ min-height:25px;
+}
+
+.heat-cell{
+ min-height:45px;
+ border-radius:4px;
+ display:flex;
+ flex-direction:column;
+ align-items:center;
+ justify-content:center;
+ cursor:pointer;
+ font-size:10px;
+ line-height:1.35;
+ border:1px solid #ffffff12;
+ color:white;
+}
+
+.heat-cell.up{background:#075d43}
+.heat-cell.down{background:#842b37}
+.heat-cell.neutral{background:#29374a}
+.heat-cell.balanced{background:#80601d}
+
+.heat-cell b{font-size:10px}
+.heat-cell small{font-size:9px;color:#fff}
+
+.legend{
+ display:flex;
+ flex-wrap:wrap;
+ gap:12px;
+ font-size:11px;
+ color:#b7c4d6;
+ margin:10px 0;
+}
+
+.dot{
+ display:inline-block;
+ width:9px;
+ height:9px;
+ border-radius:50%;
+ margin-right:4px;
+}
+
+#detail{
+ background:#0d1727;
+ border-radius:9px;
+ padding:10px;
+ margin-top:12px;
+}
+
+.note{
+ font-size:11px;
+ color:#8293aa;
+}
+
 </style>
 </head>
+
 <body>
+
 <h2>CHRONO HEATMAP</h2>
 <b>XAUUSD · Historical Time Analysis</b>
 <p>Analisis kecenderungan harga berdasarkan waktu WIB.</p>
 
 <div class="panel">
+
+ <h3>PENGATURAN ANALISIS</h3>
+
  <label>Upload data XAUUSD M1 (CSV)</label>
  <input type="file" id="file" accept=".csv">
+
  <p>Kolom wajib: timestamp, open, high, low, close.</p>
+
  <label>Periode analisis</label>
  <select id="period">
   <option value="1">1 Tahun</option>
   <option value="2">2 Tahun</option>
   <option value="5" selected>5 Tahun</option>
  </select>
+
  <label>Target (pip)</label>
  <input id="target" type="number" value="50" min="1">
+
  <label>Nilai 1 pip dalam USD</label>
  <input id="pip" type="number" value="0.01" step="0.01">
+
  <label>Batas waktu target (menit)</label>
  <input id="horizon" type="number" value="15" min="1">
- <button onclick="analyze()">ANALISIS DATA</button>
- <p id="status">Belum ada data yang dimuat.</p>
-</div>
 
-<div class="panel">
- <h3>HASIL ANALISIS</h3>
- <div class="stat">
-  <div><small>UP</small><div class="big" id="up">—</div></div>
-  <div><small>DOWN</small><div class="big" id="down">—</div></div>
-  <div><small>Jumlah sampel</small><div class="big" id="samples">0</div></div>
-  <div><small>Ambigu / No hit</small><div class="big" id="other">0 / 0</div></div>
+ <button id="analyzeBtn" onclick="analyze()">
+  ANALISIS DATA
+ </button>
+
+ <div class="progress-bg">
+  <div id="progressBar"></div>
  </div>
+
+ <p id="status">Belum ada data yang dimuat.</p>
+
 </div>
 
-<div class="panel">
- <h3>HEATMAP 24 JAM WIB</h3>
- <p>Setiap kotak mewakili satu menit. Warna hijau = UP lebih dominan, merah = DOWN lebih dominan, abu-abu = belum cukup data atau seimbang.</p>
- <div id="heat" class="grid"></div>
- <div id="detail"><p>Pilih kotak untuk melihat statistik menit tersebut.</p></div>
-</div>
 
 <div class="panel">
+
+ <h3>RINGKASAN HASIL ANALISIS</h3>
+
+ <div class="rings">
+
+  <div class="ring-card">
+   <div class="ring" id="ringUp">
+    <div class="ring-inner">
+     <span class="ring-value" id="up">—</span>
+     <span class="ring-label">UP</span>
+    </div>
+   </div>
+   <div class="ring-count" id="upCount">0 sampel</div>
+  </div>
+
+  <div class="ring-card">
+   <div class="ring" id="ringDown">
+    <div class="ring-inner">
+     <span class="ring-value" id="down">—</span>
+     <span class="ring-label">DOWN</span>
+    </div>
+   </div>
+   <div class="ring-count" id="downCount">0 sampel</div>
+  </div>
+
+  <div class="ring-card">
+   <div class="ring" id="ringNoHit">
+    <div class="ring-inner">
+     <span class="ring-value" id="noHitPct">—</span>
+     <span class="ring-label">NO HIT</span>
+    </div>
+   </div>
+   <div class="ring-count" id="noHitCount">0 sampel</div>
+  </div>
+
+  <div class="ring-card">
+   <div class="ring" id="ringAmb">
+    <div class="ring-inner">
+     <span class="ring-value" id="ambPct">—</span>
+     <span class="ring-label">AMBIGU</span>
+    </div>
+   </div>
+   <div class="ring-count" id="ambCount">0 sampel</div>
+  </div>
+
+ </div>
+
+ <div class="summary-footer">
+
+  <div class="summary-item">
+   Total candle dibaca
+   <b id="totalBars">0</b>
+  </div>
+
+  <div class="summary-item">
+   Sampel UP + DOWN
+   <b id="samples">0</b>
+  </div>
+
+ </div>
+
+</div>
+
+
+<div class="panel">
+
+ <h3>CHRONO HEATMAP 24 JAM WIB</h3>
+
+ <p>
+ Angka pada setiap kotak menunjukkan persentase UP dan DOWN
+ pada menit tersebut.
+ </p>
+
+ <div class="legend">
+  <span><i class="dot" style="background:#00ce85"></i>UP dominan</span>
+  <span><i class="dot" style="background:#e04452"></i>DOWN dominan</span>
+  <span><i class="dot" style="background:#d5a32e"></i>Seimbang</span>
+  <span><i class="dot" style="background:#596579"></i>Belum ada data</span>
+ </div>
+
+ <div class="heat-scroll">
+  <div id="heat" class="heat-grid"></div>
+ </div>
+
+ <div id="detail">
+  <p>Pilih kotak untuk melihat statistik menit tersebut.</p>
+ </div>
+
+</div>
+
+
+<div class="panel">
+
  <h3>METODOLOGI</h3>
- <p>Harga masuk menggunakan close candle M1. Mesin memeriksa candle berikutnya sampai batas waktu yang dipilih. Target yang tersentuh lebih dahulu menentukan UP atau DOWN.</p>
- <p>Jika kedua target tersentuh dalam candle yang sama, hasil dianggap ambigu. Jika tidak ada target tersentuh sampai batas waktu, hasil dianggap no-hit. Keduanya tidak masuk perhitungan persentase UP/DOWN.</p>
- <p>Zona waktu analisis: WIB (Asia/Jakarta). Nilai pip dapat disesuaikan dengan spesifikasi broker.</p>
- <p><b>Catatan:</b> Statistik historis bukan jaminan arah harga berikutnya.</p>
+
+ <p>
+ Harga masuk menggunakan close candle M1.
+ Mesin memeriksa candle berikutnya sampai batas waktu yang dipilih.
+ Target yang tersentuh lebih dahulu menentukan UP atau DOWN.
+ </p>
+
+ <p>
+ Jika kedua target tersentuh dalam candle yang sama,
+ hasil dianggap ambigu.
+ Jika tidak ada target tersentuh sampai batas waktu,
+ hasil dianggap no-hit.
+ </p>
+
+ <p>
+ Zona waktu analisis: WIB (Asia/Jakarta).
+ Nilai pip dapat disesuaikan dengan spesifikasi broker.
+ </p>
+
+ <p class="note">
+ Catatan: Statistik historis bukan jaminan arah harga berikutnya.
+ Data Dukascopy dapat berbeda dari harga broker yang digunakan.
+ </p>
+
 </div>
+
 
 <script>
-let bars=[],stats={},selected=null;
+
+let bars=[];
+let stats={};
+let analyzing=false;
+
 const heat=document.getElementById('heat');
+const statusEl=document.getElementById('status');
+const analyzeBtn=document.getElementById('analyzeBtn');
+const progressBar=document.getElementById('progressBar');
+
 
 function minuteKey(t){
- const d = new Date(t + 7 * 60 * 60 * 1000);
- return String(d.getUTCHours()).padStart(2,'0') +
+ const d=new Date(t+7*60*60*1000);
+
+ return String(d.getUTCHours()).padStart(2,'0')+
         String(d.getUTCMinutes()).padStart(2,'0');
 }
 
+
+function setRing(id,pct,color){
+ const el=document.getElementById(id);
+ const value=Math.max(0,Math.min(100,pct));
+
+ el.style.background=
+  `conic-gradient(${color} ${value}%,#263448 ${value}% 100%)`;
+}
+
+
 document.getElementById('file').addEventListener('change',async e=>{
+
  const f=e.target.files[0];
  if(!f)return;
- document.getElementById('status').textContent='Membaca file...';
+
+ statusEl.textContent='Membaca file CSV...';
+ analyzeBtn.disabled=true;
+
  try{
+
   const txt=await f.text();
   const lines=txt.trim().split(/\r?\n/);
-  const head=lines[0].toLowerCase().split(',').map(x=>x.trim());
+
+  if(lines.length<2){
+   throw Error('File CSV kosong atau tidak valid.');
+  }
+
+  const head=lines[0].replace(/^\uFEFF/,'')
+   .toLowerCase().split(',').map(x=>x.trim());
+
   const ix={
    t:head.indexOf('timestamp'),
    o:head.indexOf('open'),
@@ -102,76 +444,132 @@ document.getElementById('file').addEventListener('change',async e=>{
    l:head.indexOf('low'),
    c:head.indexOf('close')
   };
-  if(Object.values(ix).some(x=>x<0))
+
+  if(Object.values(ix).some(x=>x<0)){
    throw Error('Kolom harus timestamp, open, high, low, close.');
-  bars=[];
-  for(let i=1;i<lines.length;i++){
-   const a=lines[i].split(',');
-   const raw = a[ix.t].trim();
-const num = Number(raw);
-const t = Number.isFinite(num)
-  ? (num < 1e12 ? num * 1000 : num)
-  : Date.parse(raw);
-   const o=+a[ix.o],h=+a[ix.h],l=+a[ix.l],c=+a[ix.c];
-   if(Number.isFinite(t)&&[o,h,l,c].every(Number.isFinite))
-    bars.push({t,o,h,l,c});
   }
-  bars.sort((a,b)=>a.t-b.t);
-  document.getElementById('status').textContent=
-   bars.length.toLocaleString()+' candle berhasil dibaca. Periksa zona waktu timestamp CSV sebelum analisis.';
+
+  bars=[];
+
+  for(let i=1;i<lines.length;i++){
+
+   const a=lines[i].split(',');
+
+   if(a.length<=Math.max(...Object.values(ix)))continue;
+
+   const raw=(a[ix.t]||'').trim();
+   const num=Number(raw);
+
+   const t=Number.isFinite(num)
+    ?(num<1e12?num*1000:num)
+    :Date.parse(raw);
+
+   const o=Number(a[ix.o]);
+   const h=Number(a[ix.h]);
+   const l=Number(a[ix.l]);
+   const c=Number(a[ix.c]);
+
+   if(Number.isFinite(t)&&
+      [o,h,l,c].every(Number.isFinite)){
+
+    bars.push({t,o,h,l,c});
+
+   }
+  }
+
+  if(!bars.length){
+   throw Error('Tidak ada candle valid yang terbaca.');
+  }
+
+  statusEl.textContent=
+   bars.length.toLocaleString()+
+   ' candle berhasil dibaca.';
+
+  analyzeBtn.disabled=false;
+
  }catch(err){
-  document.getElementById('status').textContent='Gagal membaca: '+err.message;
+
+  statusEl.textContent='Gagal membaca: '+err.message;
+  analyzeBtn.disabled=false;
+
  }
+
 });
 
 
 function analyze(){
+
+ if(analyzing)return;
+
  if(!bars.length){
   alert('Upload data CSV terlebih dahulu.');
   return;
  }
 
- const target=+document.getElementById('target').value *
-              +document.getElementById('pip').value;
- const horizon=+document.getElementById('horizon').value;
- const years=+document.getElementById('period').value;
+ const target=
+  Number(document.getElementById('target').value)*
+  Number(document.getElementById('pip').value);
 
- if(!(target>0) || !(horizon>=1) || !(years>0)){
+ const horizon=
+  Number(document.getElementById('horizon').value);
+
+ const years=
+  Number(document.getElementById('period').value);
+
+ if(!(target>0)||!(horizon>=1)||!(years>0)){
   alert('Periksa kembali pengaturan analisis.');
   return;
  }
 
- const cutoff=bars[bars.length-1].t-
-              years*365.25*86400000;
+ analyzing=true;
+ analyzeBtn.disabled=true;
 
  stats={};
- let totalUp=0,totalDown=0,amb=0,nohit=0;
+
+ let totalUp=0;
+ let totalDown=0;
+ let amb=0;
+ let nohit=0;
  let i=0;
 
  const chunkSize=2000;
- const status=document.getElementById('status');
 
- status.textContent='Analisis dimulai...';
+ const cutoff=
+  bars[bars.length-1].t-years*365.25*86400000;
+
+ statusEl.textContent='Analisis dimulai...';
+ progressBar.style.width='0%';
+
 
  function processChunk(){
+
   const end=Math.min(i+chunkSize,bars.length);
 
   for(;i<end;i++){
+
    const b=bars[i];
 
-   if(b.t<cutoff || i+horizon>=bars.length)
+   if(b.t<cutoff||i+horizon>=bars.length){
     continue;
+   }
 
    const key=minuteKey(b.t);
 
    if(!stats[key]){
-    stats[key]={up:0,down:0,amb:0,nohit:0};
+    stats[key]={
+     up:0,
+     down:0,
+     amb:0,
+     nohit:0
+    };
    }
 
    let result='nohit';
 
    for(let j=1;j<=horizon;j++){
+
     const f=bars[i+j];
+
     const u=f.h>=b.c+target;
     const d=f.l<=b.c-target;
 
@@ -179,87 +577,237 @@ function analyze(){
      result='amb';
      break;
     }
+
     if(u){
      result='up';
      break;
     }
+
     if(d){
      result='down';
      break;
     }
+
    }
 
    stats[key][result]++;
 
-   if(result==='up') totalUp++;
-   else if(result==='down') totalDown++;
-   else if(result==='amb') amb++;
+   if(result==='up')totalUp++;
+   else if(result==='down')totalDown++;
+   else if(result==='amb')amb++;
    else nohit++;
+
   }
 
+
   const progress=Math.min(
-   100,Math.round(i/bars.length*100)
+   100,
+   Math.round(i/bars.length*100)
   );
 
-  status.textContent=
+  progressBar.style.width=progress+'%';
+
+  statusEl.textContent=
    'Sedang menganalisis: '+progress+'% ('+
    i.toLocaleString()+' / '+
    bars.length.toLocaleString()+' candle)';
 
+
   if(i<bars.length){
+
    setTimeout(processChunk,10);
+
   }else{
-   const valid=totalUp+totalDown;
 
-   document.getElementById('up').textContent=
-    valid?(100*totalUp/valid).toFixed(1)+'%':'—';
+   finishAnalysis();
 
-   document.getElementById('down').textContent=
-    valid?(100*totalDown/valid).toFixed(1)+'%':'—';
-
-   document.getElementById('samples').textContent=
-    valid.toLocaleString();
-
-   document.getElementById('other').textContent=
-    amb.toLocaleString()+' / '+nohit.toLocaleString();
-
-   status.textContent=
-    'Analisis selesai. '+bars.length.toLocaleString()+
-    ' candle dibaca.';
-
-   draw();
   }
+
  }
 
+
+ function finishAnalysis(){
+
+  const valid=totalUp+totalDown;
+  const all=valid+amb+nohit;
+
+  const noHitPctValue=all?100*nohit/all:0;
+  const ambPctValue=all?100*amb/all:0;
+
+  document.getElementById('up').textContent=
+   valid?(100*totalUp/valid).toFixed(1)+'%':'—';
+
+  document.getElementById('down').textContent=
+   valid?(100*totalDown/valid).toFixed(1)+'%':'—';
+
+  document.getElementById('noHitPct').textContent=
+   all?noHitPctValue.toFixed(1)+'%':'—';
+
+  document.getElementById('ambPct').textContent=
+   all?ambPctValue.toFixed(1)+'%':'—';
+
+  document.getElementById('upCount').textContent=
+   totalUp.toLocaleString()+' sampel';
+
+  document.getElementById('downCount').textContent=
+   totalDown.toLocaleString()+' sampel';
+
+  document.getElementById('noHitCount').textContent=
+   nohit.toLocaleString()+' sampel';
+
+  document.getElementById('ambCount').textContent=
+   amb.toLocaleString()+' sampel';
+
+  document.getElementById('totalBars').textContent=
+   bars.length.toLocaleString();
+
+  document.getElementById('samples').textContent=
+   valid.toLocaleString();
+
+  setRing(
+   'ringUp',
+   valid?100*totalUp/valid:0,
+   '#00ce85'
+  );
+
+  setRing(
+   'ringDown',
+   valid?100*totalDown/valid:0,
+   '#e04452'
+  );
+
+  setRing('ringNoHit',noHitPctValue,'#9aa8bc');
+  setRing('ringAmb',ambPctValue,'#9a5be8');
+
+  statusEl.textContent=
+   'Analisis selesai. '+bars.length.toLocaleString()+
+   ' candle dibaca.';
+
+  draw();
+
+  analyzing=false;
+  analyzeBtn.disabled=false;
+
+ }
+
+
  processChunk();
+
 }
 
 
 function draw(){
+
  heat.innerHTML='';
- for(let h=0;h<24;h++){
-  for(let m=0;m<60;m++){
-   const k=String(h).padStart(2,'0')+String(m).padStart(2,'0');
-   const s=stats[k]||{up:0,down:0,amb:0,nohit:0};
-   const n=s.up+s.down;
-   const el=document.createElement('div');
-   el.className='cell '+(!n?'neutral':s.up>s.down?'up':s.down>s.up?'down':'neutral');
-   el.title=k.slice(0,2)+':'+k.slice(2);
-   el.onclick=()=>showDetail(k,s);
-   heat.appendChild(el);
-  }
+
+ const corner=document.createElement('div');
+ corner.className='heat-head';
+ corner.textContent='JAM';
+ heat.appendChild(corner);
+
+ for(let m=0;m<60;m++){
+
+  const head=document.createElement('div');
+  head.className='heat-head';
+  head.textContent=String(m).padStart(2,'0');
+
+  heat.appendChild(head);
+
  }
+
+
+ for(let h=0;h<24;h++){
+
+  const hour=document.createElement('div');
+  hour.className='hour-label';
+  hour.textContent=String(h).padStart(2,'0');
+
+  heat.appendChild(hour);
+
+
+  for(let m=0;m<60;m++){
+
+   const k=
+    String(h).padStart(2,'0')+
+    String(m).padStart(2,'0');
+
+   const s=stats[k]||
+    {up:0,down:0,amb:0,nohit:0};
+
+   const n=s.up+s.down;
+
+   const upPct=n?100*s.up/n:0;
+   const downPct=n?100*s.down/n:0;
+
+   const el=document.createElement('div');
+
+   let color='neutral';
+
+   if(n){
+
+    if(Math.abs(upPct-downPct)<=5){
+     color='balanced';
+    }else{
+     color=upPct>downPct?'up':'down';
+    }
+
+   }
+
+   el.className='heat-cell '+color;
+
+   el.innerHTML=n
+    ?'<b>U '+upPct.toFixed(0)+'%</b>'+
+     '<small>D '+downPct.toFixed(0)+'%</small>'
+    :'<b>—</b><small>—</small>';
+
+   el.title=
+    k.slice(0,2)+':'+k.slice(2)+
+    ' WIB | UP '+upPct.toFixed(1)+'%'+
+    ' | DOWN '+downPct.toFixed(1)+'%'+
+    ' | Sampel '+n;
+
+   el.onclick=()=>showDetail(k,s);
+
+   heat.appendChild(el);
+
+  }
+
+ }
+
 }
+
+
 function showDetail(k,s){
+
  const n=s.up+s.down;
+
+ const upPct=n?100*s.up/n:0;
+ const downPct=n?100*s.down/n:0;
+
  document.getElementById('detail').innerHTML=
- '<h3>'+k.slice(0,2)+':'+k.slice(2)+' WIB</h3>'+
- '<p>UP: '+s.up+' · DOWN: '+s.down+
- '<br>UP: '+(n?(100*s.up/n).toFixed(1):'—')+
- '% · DOWN: '+(n?(100*s.down/n).toFixed(1):'—')+
- '%<br>Ambigu: '+s.amb+' · No hit: '+s.nohit+'</p>';
+
+  '<h3>'+k.slice(0,2)+':'+k.slice(2)+' WIB</h3>'+
+
+  '<p>UP: '+upPct.toFixed(1)+'% ('+
+  s.up.toLocaleString()+' sampel)'+
+
+  '<br>DOWN: '+downPct.toFixed(1)+'% ('+
+  s.down.toLocaleString()+' sampel)'+
+
+  '<br>Ambigu: '+s.amb.toLocaleString()+
+
+  '<br>No Hit: '+s.nohit.toLocaleString()+
+
+  '<br>Total hasil: '+
+  (s.up+s.down+s.amb+s.nohit).toLocaleString()+
+  '</p>';
+
 }
+
+
 draw();
+
 </script>
+
 </body>
 </html>
